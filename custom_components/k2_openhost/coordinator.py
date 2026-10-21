@@ -62,6 +62,8 @@ class K2Coordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
             update_interval=None,
         )
         self.client = client
+        # Device registry id of the "K2 CFS" hub, parent of the CFS units.
+        self.hub_device_id: str | None = None
         self.data = {}
         self.connected = False
         self.klippy_ready = False

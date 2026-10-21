@@ -7,12 +7,13 @@ import logging
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_HOST, CONF_PORT, Platform
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers import config_validation as cv, device_registry as dr
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.typing import ConfigType
 
 from .const import CONF_API_KEY, DEFAULT_PORT, DOMAIN
 from .coordinator import K2Coordinator
+from .entity import HUB_MANUFACTURER, HUB_MODEL, HUB_NAME
 from .frontend import async_register_frontend
 from .moonraker import MoonrakerClient
 from .services import async_setup_services
@@ -49,6 +50,19 @@ async def async_setup_entry(hass: HomeAssistant, entry: K2ConfigEntry) -> bool:
         coordinator.handle_state,
     )
     coordinator.client = client
+    # The hub device exists before any entity, so the CFS units can name it as
+    # their parent by registry id.
+    coordinator.hub_device_id = (
+        dr.async_get(hass)
+        .async_get_or_create(
+            config_entry_id=entry.entry_id,
+            identifiers={(DOMAIN, entry.entry_id)},
+            name=HUB_NAME,
+            manufacturer=HUB_MANUFACTURER,
+            model=HUB_MODEL,
+        )
+        .id
+    )
     entry.runtime_data = coordinator
     client.start(
         lambda coro: entry.async_create_background_task(

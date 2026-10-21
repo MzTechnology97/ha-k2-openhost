@@ -11,6 +11,15 @@ from .const import DOMAIN, SLOTS_PER_BOX
 from .coordinator import K2Coordinator
 
 
+HUB_NAME = "K2 CFS"
+HUB_MANUFACTURER = "K2-OpenHost"
+HUB_MODEL = "Creality CFS on Kalico"
+
+# Home Assistant 2026.8 links a child device by registry id (via_device_id);
+# the older (domain, identifier) via_device is deprecated there.
+_VIA_DEVICE_ID = "via_device_id" in DeviceInfo.__annotations__
+
+
 def slot_index(address: int, local: int) -> int:
     """Global slot index of slot `local` (0-3) of CFS `address` (1-4), as box.py."""
     return (address - 1) * SLOTS_PER_BOX + local
@@ -36,19 +45,24 @@ class K2Entity(CoordinatorEntity[K2Coordinator]):
             self._attr_unique_id = f"{entry_id}_{key}"
             self._attr_device_info = DeviceInfo(
                 identifiers={(DOMAIN, entry_id)},
-                name="K2 CFS",
-                manufacturer="K2-OpenHost",
-                model="Creality CFS on Kalico",
+                name=HUB_NAME,
+                manufacturer=HUB_MANUFACTURER,
+                model=HUB_MODEL,
             )
         else:
             self._attr_unique_id = f"{entry_id}_cfs{address}_{key}"
-            self._attr_device_info = DeviceInfo(
+            info = DeviceInfo(
                 identifiers={(DOMAIN, f"{entry_id}_cfs{address}")},
                 name=f"K2 CFS {address}",
                 manufacturer="Creality",
                 model="CFS",
-                via_device=(DOMAIN, entry_id),
             )
+            if _VIA_DEVICE_ID:
+                if coordinator.hub_device_id:
+                    info["via_device_id"] = coordinator.hub_device_id
+            else:  # pragma: no cover - cores before 2026.8
+                info["via_device"] = (DOMAIN, entry_id)
+            self._attr_device_info = info
 
     @property
     def available(self) -> bool:

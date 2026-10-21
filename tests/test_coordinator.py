@@ -164,3 +164,19 @@ async def test_unload_entry_stops_client(
     assert await hass.config_entries.async_unload(config_entry.entry_id)
     await hass.async_block_till_done()
     assert online.stopped
+
+
+async def test_cfs_device_is_child_of_hub(
+    hass: HomeAssistant, config_entry, online: FakeClient
+) -> None:
+    from homeassistant.helpers import device_registry as dr
+
+    devices = {
+        next(iter(device.identifiers))[1]: device
+        for device in dr.async_entries_for_config_entry(dr.async_get(hass), config_entry.entry_id)
+    }
+    hub = devices[config_entry.entry_id]
+    unit = devices[f"{config_entry.entry_id}_cfs1"]
+    assert hub.name == "K2 CFS"
+    assert unit.name == "K2 CFS 1"
+    assert unit.via_device_id == hub.id
