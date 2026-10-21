@@ -9,6 +9,11 @@ modifica di `printer.objects.box` nel momento in cui avviene e include la card C
 K2-OpenHost: il porting del pannello CFS di Mainsail, servito dall'integrazione e
 aggiunto da solo alle dashboard.
 
+![Card CFS di K2-OpenHost durante una stampa](docs/images/card-it-dark.png)
+
+<sub>Screenshot presi su una K2 Pro vera durante una stampa: per questo carico,
+scarico, scansione RFID e modifica degli slot in uso sono disattivati.</sub>
+
 Sostituisce il package `homeassistant/k2_cfs.yaml` di K2-OpenHost:
 
 | Package YAML | Questa integrazione |
@@ -37,7 +42,10 @@ Sostituisce il package `homeassistant/k2_cfs.yaml` di K2-OpenHost:
 4. Riavvia Home Assistant.
 5. **Impostazioni → Dispositivi e servizi → Aggiungi integrazione → K2-OpenHost CFS**,
    poi inserisci host e porta di Moonraker sull'host K2-OpenHost (non lo schermo
-   della stampante).
+   della stampante). La configurazione controlla che Moonraker risponda e che
+   Klipper abbia l'oggetto `box`.
+
+   <img src="docs/images/config-flow-it.png" alt="Modulo di configurazione" width="720">
 
 ### Manuale
 
@@ -64,6 +72,8 @@ uguali (senza il suffisso `_2`):
 Dispositivi: **K2 CFS** (il box della stampante) e un **K2 CFS *n*** per ogni CFS
 elencato in `box.boxes`. Un CFS collegato dopo riceve le sue entità quando compare.
 
+<img src="docs/images/integration-it.png" alt="Pagina dell'integrazione con i dispositivi K2 CFS e K2 CFS 1" width="720">
+
 | Entità | Contenuto |
 | --- | --- |
 | `sensor.k2_cfs_<n>_temperature`, `sensor.k2_cfs_<n>_humidity` | Ambiente del CFS *n* |
@@ -72,10 +82,12 @@ elencato in `box.boxes`. Un CFS collegato dopo riceve le sue entità quando comp
 | `sensor.k2_cfs_external_filament`, `sensor.k2_cfs_external_percent` | Bobina esterna |
 | `sensor.k2_cfs_active_slot` | `CFS 1 - Slot 2`, `External` o `None` |
 | `sensor.k2_cfs_operation` | `idle` oppure `load / feeding_to_buffer` e simili |
-| `sensor.k2_cfs_state` | Stato del box (`IDLE`, ...) con i codici di stato come attributi |
+| `sensor.k2_cfs_state` | Stato del box (`IDLE`, `PRINT`, ...) con i codici di stato come attributi |
 | `binary_sensor.k2_cfs_filament_at_toolhead` | `box.filament_detected` |
 | `binary_sensor.k2_cfs_connected` | Moonraker connesso e Klippy pronto (diagnostica) |
 | `switch.k2_cfs_runout_swap`, `..._unload_after_print`, `..._read_rfid_on_insert`, `..._read_rfid_at_startup`, `..._clog_detection` | Le cinque opzioni del CFS |
+
+![Entità dell'integrazione](docs/images/entities-it.png)
 
 I sensori degli slot mantengono gli attributi del package YAML (`type`,
 `color_hex`, `selected`, `vendor`, `name`, `rfid`, `present`, `loaded`, `source`,
@@ -94,6 +106,8 @@ card: gli aggiornamenti si vedono dopo un refresh del browser. Con le dashboard 
 modalità YAML, dove le risorse non si possono modificare, la card viene caricata
 invece in ogni pagina del frontend.
 
+Aggiungila dal selettore delle card (**K2-OpenHost CFS**) oppure in YAML:
+
 ```yaml
 type: custom:k2-openhost-cfs-card
 # tutto facoltativo:
@@ -103,9 +117,39 @@ confirm: true             # chiede conferma prima di carico, scarico e scansione
 mainsail_url: http://10.10.1.97
 ```
 
+Cosa mostra la card, dall'alto in basso:
+
+- **Chip di stato**: stato del box, lo slot che alimenta la testina, lo stato del
+  rilevamento intasamento/groviglio.
+- **Percorso del filamento**: slot → encoder → buffer → testina, con la temperatura
+  dell'hotend; durante un carico o uno scarico la fase in corso è animata.
+- **Unità CFS**: temperatura, umidità e una tessera per slot con materiale, nome,
+  temperatura di stampa, residuo RFID, origine (RFID, libreria, manuale) e pressure
+  advance / flusso massimo. I pulsanti della tessera caricano lo slot, modificano il
+  filamento, mostrano i dati RFID o rileggono il tag.
+- **Cambio a fine bobina**: la sequenza attiva di bobine identiche e i gruppi che
+  possono sostituirsi a vicenda.
+
+Nell'intestazione ci sono la scansione RFID di tutti gli slot, lo scarico e il menu
+con le cinque opzioni del CFS:
+
+![Menu delle opzioni](docs/images/card-settings-it.png)
+
+La matita di uno slot apre il dialogo del filamento: scegli un profilo dalla
+libreria filamenti (con filtri per marca/materiale e ricerca) e il colore di questa
+bobina, oppure inserisci un profilo manuale. La libreria viene letta dalla
+stampante quando si apre il dialogo.
+
+| Libreria | Manuale |
+| --- | --- |
+| ![Profilo dalla libreria](docs/images/dialog-library-it.png) | ![Profilo manuale](docs/images/dialog-manual-it.png) |
+
+Tema chiaro:
+
+![Card con il tema chiaro](docs/images/card-it-light.png)
+
 La card riceve i dati live con il comando websocket `k2_openhost/subscribe`, carica
-la libreria filamenti quando si apre il dialogo di uno slot (`k2_openhost/library`)
-ed esegue le azioni qui sotto.
+la libreria filamenti con `k2_openhost/library` ed esegue le azioni qui sotto.
 
 ## Azioni
 
@@ -136,9 +180,51 @@ default l'azione termina appena Moonraker ha ricevuto il comando. Se il comando
 fallisce dopo, l'errore va nel log e parte un evento `k2_openhost_command_failed`
 (`entry_id`, `command`, `error`). Con `wait: true` l'azione aspetta il risultato.
 
+Esempi:
+
 ```yaml
+# Carica lo slot 3 del CFS 1 alla pressione di un pulsante
+action: k2_openhost.load_slot
+data:
+  slot: 2
+```
+
+```yaml
+# La libreria filamenti, per esempio in uno script
 action: k2_openhost.get_library
 response_variable: library
+```
+
+```yaml
+# Notifica quando un comando in background fallisce
+triggers:
+  - trigger: event
+    event_type: k2_openhost_command_failed
+actions:
+  - action: notify.notify
+    data:
+      message: "{{ trigger.event.data.command }}: {{ trigger.event.data.error }}"
+```
+
+## Risoluzione dei problemi
+
+| Sintomo | Cosa controllare |
+| --- | --- |
+| La configurazione dice *Moonraker non raggiungibile* | Host e porta della macchina con Moonraker (7125 di default), non lo schermo della stampante; firewall tra Home Assistant e quell'host. |
+| La configurazione dice *Moonraker ha rifiutato la richiesta* | Aggiungi l'indirizzo di Home Assistant a `trusted_clients` in `moonraker.conf`, oppure crea una chiave API in Mainsail/Moonraker e inseriscila. |
+| La configurazione dice *Klipper non ha l'oggetto box* | Kalico non è una build K2-OpenHost con il modulo box, oppure Klippy non è ancora pronto (controlla in Mainsail). |
+| Le entità sono non disponibili | `binary_sensor.k2_cfs_connected` mostra il collegamento: spento finché Moonraker non risponde o Klippy si riavvia. L'integrazione si ricollega da sola (attesa da 1 a 60 s). |
+| Gli ID delle entità finiscono con `_2` | Il package YAML era ancora caricato quando hai aggiunto l'integrazione: toglilo, elimina le vecchie entità, poi rinomina o aggiungi di nuovo. |
+| La card dice che l'integrazione non è configurata | L'integrazione non è caricata, oppure `entry_id` nella card è sbagliato; con una sola stampante non metterlo. |
+| La card è la versione vecchia | Elimina la risorsa `/local/k2-openhost-cfs-card.js` (vedi *Se usavi il package YAML*) e aggiorna il browser. |
+| Un'azione dice *Non disponibile mentre la stampante è in stato printing* | Stessa regola di Mainsail: carico, scarico e comandi RFID aspettano la fine della stampa. |
+
+Log di debug:
+
+```yaml
+logger:
+  logs:
+    custom_components.k2_openhost: debug
 ```
 
 ## Sviluppo

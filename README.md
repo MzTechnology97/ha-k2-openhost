@@ -9,6 +9,11 @@ gets every change of `printer.objects.box` as it happens, and includes the
 K2-OpenHost CFS card: a port of the Mainsail CFS panel that the integration serves
 and adds to your dashboards by itself.
 
+![K2-OpenHost CFS card during a print](docs/images/card-en-dark.png)
+
+<sub>Screenshots taken on a real K2 Pro during a print, which is why load, unload,
+RFID scan and editing of the slots in use are greyed out.</sub>
+
 It replaces the `homeassistant/k2_cfs.yaml` package of K2-OpenHost:
 
 | YAML package | This integration |
@@ -37,6 +42,9 @@ It replaces the `homeassistant/k2_cfs.yaml` package of K2-OpenHost:
 4. Restart Home Assistant.
 5. **Settings → Devices & services → Add integration → K2-OpenHost CFS**, then enter
    the host and port of Moonraker on the K2-OpenHost host (not the printer's screen).
+   Setup checks that Moonraker answers and that Klipper has the `box` object.
+
+   <img src="docs/images/config-flow-en.png" alt="Setup form" width="720">
 
 ### Manual
 
@@ -63,6 +71,8 @@ a `_2` suffix):
 Devices: **K2 CFS** (the printer's box) and one **K2 CFS *n*** for each CFS listed in
 `box.boxes`. A CFS connected later gets its own entities when it shows up.
 
+<img src="docs/images/integration-en.png" alt="Integration page with the K2 CFS and K2 CFS 1 devices" width="720">
+
 | Entity | Content |
 | --- | --- |
 | `sensor.k2_cfs_<n>_temperature`, `sensor.k2_cfs_<n>_humidity` | Environment of CFS *n* |
@@ -71,10 +81,12 @@ Devices: **K2 CFS** (the printer's box) and one **K2 CFS *n*** for each CFS list
 | `sensor.k2_cfs_external_filament`, `sensor.k2_cfs_external_percent` | External spool |
 | `sensor.k2_cfs_active_slot` | `CFS 1 - Slot 2`, `External` or `None` |
 | `sensor.k2_cfs_operation` | `idle` or `load / feeding_to_buffer` and so on |
-| `sensor.k2_cfs_state` | Box state (`IDLE`, ...) with status codes as attributes |
+| `sensor.k2_cfs_state` | Box state (`IDLE`, `PRINT`, ...) with status codes as attributes |
 | `binary_sensor.k2_cfs_filament_at_toolhead` | `box.filament_detected` |
 | `binary_sensor.k2_cfs_connected` | Moonraker connected and Klippy ready (diagnostic) |
 | `switch.k2_cfs_runout_swap`, `..._unload_after_print`, `..._read_rfid_on_insert`, `..._read_rfid_at_startup`, `..._clog_detection` | The five CFS settings |
+
+![Entities of the integration](docs/images/entities-en.png)
 
 The slot sensors keep the attributes of the YAML package (`type`, `color_hex`,
 `selected`, `vendor`, `name`, `rfid`, `present`, `loaded`, `source`,
@@ -91,6 +103,8 @@ dashboard resources itself, with a version that changes whenever the card does, 
 updates show up after a browser refresh. In YAML dashboard mode, where resources
 can't be edited, the card is loaded on every frontend page instead.
 
+Add it from the card picker (**K2-OpenHost CFS**) or in YAML:
+
 ```yaml
 type: custom:k2-openhost-cfs-card
 # all optional:
@@ -100,9 +114,38 @@ confirm: true             # ask before load, unload and RFID scan
 mainsail_url: http://10.10.1.97
 ```
 
+What the card shows, from top to bottom:
+
+- **Status chips**: box status and state, the slot feeding the printhead, the
+  clog/tangle detection state.
+- **Filament path**: slot → encoder → buffer → printhead, with the hotend
+  temperature; during a load or unload the stage being run is animated.
+- **CFS units**: temperature, humidity and one tile per slot with material, name,
+  print temperature, RFID remaining, source (RFID, library, manual) and pressure
+  advance / max flow. The tile buttons load the slot, edit its filament, show the
+  RFID data or reread the tag.
+- **Runout swap**: the active sequence of identical spools and the groups that can
+  replace each other.
+
+The header has RFID scan of all slots, unload, and the menu with the five CFS
+settings:
+
+![Settings menu](docs/images/card-settings-en.png)
+
+The pencil of a slot opens the filament dialog: pick a profile from the filament
+library (with brand/material filters and search) and the colour of this spool, or
+enter a manual profile. The library is read from the printer when the dialog opens.
+
+| Library | Manual |
+| --- | --- |
+| ![Library profile](docs/images/dialog-library-en.png) | ![Manual profile](docs/images/dialog-manual-en.png) |
+
+Light theme:
+
+![Card in the light theme](docs/images/card-en-light.png)
+
 The card gets live data through the `k2_openhost/subscribe` websocket command,
-loads the filament library when a slot dialog opens (`k2_openhost/library`), and
-runs the actions below.
+loads the filament library with `k2_openhost/library`, and runs the actions below.
 
 ## Actions
 
@@ -132,9 +175,51 @@ returns once Moonraker has the command. If the command fails afterwards, the err
 is logged and a `k2_openhost_command_failed` event is fired (`entry_id`,
 `command`, `error`). Set `wait: true` to wait for the result instead.
 
+Examples:
+
 ```yaml
+# Load CFS 1 slot 3 when a button is pressed
+action: k2_openhost.load_slot
+data:
+  slot: 2
+```
+
+```yaml
+# The filament library, e.g. in a script
 action: k2_openhost.get_library
 response_variable: library
+```
+
+```yaml
+# Notify when a background command fails
+triggers:
+  - trigger: event
+    event_type: k2_openhost_command_failed
+actions:
+  - action: notify.notify
+    data:
+      message: "{{ trigger.event.data.command }}: {{ trigger.event.data.error }}"
+```
+
+## Troubleshooting
+
+| Symptom | What to check |
+| --- | --- |
+| Setup says *Cannot reach Moonraker* | Host and port of the machine running Moonraker (default 7125), not the printer's screen; firewall between Home Assistant and that host. |
+| Setup says *Moonraker refused the request* | Add Home Assistant's address to `trusted_clients` in `moonraker.conf`, or create an API key in Mainsail/Moonraker and enter it. |
+| Setup says *Klipper has no box object* | Kalico is not a K2-OpenHost build with the box module, or Klippy is not ready yet (check Mainsail). |
+| Entities are unavailable | `binary_sensor.k2_cfs_connected` shows the link: off while Moonraker is unreachable or Klippy restarts. The integration reconnects by itself (1 to 60 s backoff). |
+| Entity IDs end in `_2` | The YAML package was still loaded when the integration was added: remove it, delete the old entities, then rename or re-add. |
+| The card says the integration is not set up | The integration is not loaded, or `entry_id` in the card is wrong; with a single printer leave `entry_id` out. |
+| The card is the old version | Remove the `/local/k2-openhost-cfs-card.js` resource (see *Coming from the YAML package*) and refresh the browser. |
+| An action says *Not available while the printer is printing* | Same rule as Mainsail: load, unload and RFID commands wait for the end of the print. |
+
+Debug logs:
+
+```yaml
+logger:
+  logs:
+    custom_components.k2_openhost: debug
 ```
 
 ## Development
