@@ -1,0 +1,11 @@
+[project]
+name = "ha-k2-openhost"
+version = "0.1.0"
+description = "Home Assistant integration for the Creality CFS of a K2-OpenHost Kalico host"
+license = "GPL-3.0-or-later"
+requires-python = ">=3.13"
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]

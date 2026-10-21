@@ -1,0 +1,22 @@
+{
+  "domain": "k2_openhost",
+  "name": "K2-OpenHost CFS",
+  "after_dependencies": [
+    "frontend",
+    "lovelace"
+  ],
+  "codeowners": [
+    "@MzTechnology97"
+  ],
+  "config_flow": true,
+  "dependencies": [
+    "http",
+    "websocket_api"
+  ],
+  "documentation": "https://github.com/MzTechnology97/ha-k2-openhost",
+  "integration_type": "device",
+  "iot_class": "local_push",
+  "issue_tracker": "https://github.com/MzTechnology97/ha-k2-openhost/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}

@@ -1,0 +1,166 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "K2-OpenHost CFS",
+        "description": "Moonraker of the K2-OpenHost host (the machine running Kalico, not the printer screen).",
+        "data": {
+          "host": "Host",
+          "port": "Port",
+          "api_key": "API key"
+        },
+        "data_description": {
+          "host": "IP address or hostname of the Moonraker host.",
+          "port": "Moonraker port, 7125 by default.",
+          "api_key": "Only if Moonraker does not list Home Assistant in trusted_clients."
+        }
+      },
+      "reconfigure": {
+        "title": "K2-OpenHost CFS",
+        "data": {
+          "host": "Host",
+          "port": "Port",
+          "api_key": "API key"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Cannot reach Moonraker at this address.",
+      "invalid_auth": "Moonraker refused the request: set the API key or add Home Assistant to trusted_clients.",
+      "no_box": "Moonraker answered, but Klipper has no box object: this is not a K2-OpenHost Kalico, or Klippy is not ready."
+    },
+    "abort": {
+      "already_configured": "This Moonraker is already configured.",
+      "reconfigure_successful": "The connection was updated."
+    }
+  },
+  "selector": {
+    "setting": {
+      "options": {
+        "runout_swap_enabled": "Runout swap",
+        "unload_after_print_enabled": "Unload after print",
+        "rfid_insert_reading_enabled": "Read RFID on insert",
+        "rfid_startup_reading_enabled": "Read RFID at startup",
+        "clog_detection_enabled": "Clog detection"
+      }
+    }
+  },
+  "services": {
+    "load_slot": {
+      "name": "Load slot",
+      "description": "Loads the filament of a CFS slot (BOX_SELECT_SLOT). Refused while printing or paused, for an empty slot and for the slot already loaded.",
+      "fields": {
+        "entry_id": { "name": "Printer", "description": "K2-OpenHost entry; optional with a single printer." },
+        "slot": { "name": "Slot", "description": "Global slot index: 0-3 = CFS 1, 4-7 = CFS 2, ..." },
+        "flush": { "name": "Purge", "description": "Purge the new filament after loading." },
+        "wait": { "name": "Wait", "description": "Wait until the command ends (it can take minutes) instead of returning when it is sent." }
+      }
+    },
+    "unload": {
+      "name": "Unload",
+      "description": "Cuts and unloads the active filament (BOX_UNLOAD). Refused while printing or paused and when nothing is loaded.",
+      "fields": {
+        "entry_id": { "name": "Printer", "description": "K2-OpenHost entry; optional with a single printer." },
+        "wait": { "name": "Wait", "description": "Wait until the command ends instead of returning when it is sent." }
+      }
+    },
+    "rfid_scan": {
+      "name": "Scan RFID",
+      "description": "Reads the RFID tags of all populated slots (BOX_RFID_SCAN). Refused while printing or paused.",
+      "fields": {
+        "entry_id": { "name": "Printer", "description": "K2-OpenHost entry; optional with a single printer." },
+        "wait": { "name": "Wait", "description": "Wait until the scan ends instead of returning when it is sent." }
+      }
+    },
+    "rfid_read_slot": {
+      "name": "Reread slot RFID",
+      "description": "Rereads the RFID tag of one slot (_BOX_RFID_READ_SLOT). Refused while printing, for empty slots and for the slot loaded toward the printhead.",
+      "fields": {
+        "entry_id": { "name": "Printer", "description": "K2-OpenHost entry; optional with a single printer." },
+        "slot": { "name": "Slot", "description": "Global slot index of a CFS slot." }
+      }
+    },
+    "assign_slot": {
+      "name": "Assign library filament",
+      "description": "Assigns a filament profile of the library to a slot (_BOX_SLOT_ASSIGN). Refused for slots managed by RFID and, while printing, for slots the print uses.",
+      "fields": {
+        "entry_id": { "name": "Printer", "description": "K2-OpenHost entry; optional with a single printer." },
+        "slot": { "name": "Slot", "description": "Global slot index; the external spool is the index after the last CFS slot." },
+        "filament_id": { "name": "Filament ID", "description": "ID of the profile in the filament library." },
+        "color": { "name": "Colour", "description": "Colour of this spool as #RRGGBB; empty = colour of the profile." }
+      }
+    },
+    "set_slot": {
+      "name": "Set slot filament",
+      "description": "Saves a manual filament profile on a slot (_BOX_SLOT_SET). Same locks as assigning a library filament.",
+      "fields": {
+        "entry_id": { "name": "Printer", "description": "K2-OpenHost entry; optional with a single printer." },
+        "slot": { "name": "Slot", "description": "Global slot index; the external spool is the index after the last CFS slot." },
+        "material": { "name": "Material", "description": "Material type, for example PLA." },
+        "color": { "name": "Colour", "description": "Colour as #RRGGBB." },
+        "target_temp": { "name": "Print temperature", "description": "Nozzle temperature (170-350 °C); empty = default of the material." },
+        "brand": { "name": "Brand", "description": "Brand of the filament." },
+        "name": { "name": "Name", "description": "Full name of the filament." }
+      }
+    },
+    "clear_slot": {
+      "name": "Reset slot",
+      "description": "Clears the filament profile of a slot (_BOX_SLOT_CLEAR). Refused for slots managed by RFID and, while printing, for slots the print uses.",
+      "fields": {
+        "entry_id": { "name": "Printer", "description": "K2-OpenHost entry; optional with a single printer." },
+        "slot": { "name": "Slot", "description": "Global slot index; the external spool is the index after the last CFS slot." }
+      }
+    },
+    "set_setting": {
+      "name": "Set CFS setting",
+      "description": "Turns one of the CFS settings on or off (_BOX_SET_*).",
+      "fields": {
+        "entry_id": { "name": "Printer", "description": "K2-OpenHost entry; optional with a single printer." },
+        "setting": { "name": "Setting", "description": "Setting to change." },
+        "enabled": { "name": "Enabled", "description": "New value." }
+      }
+    },
+    "recover": {
+      "name": "Retry recovery",
+      "description": "Runs the retry command the box offers after a blocked load or unload (box.recovery.retry_command).",
+      "fields": {
+        "entry_id": { "name": "Printer", "description": "K2-OpenHost entry; optional with a single printer." },
+        "wait": { "name": "Wait", "description": "Wait until the command ends instead of returning when it is sent." }
+      }
+    },
+    "get_library": {
+      "name": "Get filament library",
+      "description": "Returns the filament library of the box (box.filaments) as response data.",
+      "fields": {
+        "entry_id": { "name": "Printer", "description": "K2-OpenHost entry; optional with a single printer." },
+        "refresh": { "name": "Refresh", "description": "Read it again from the printer instead of the copy cached for one minute." }
+      }
+    }
+  },
+  "exceptions": {
+    "not_connected": { "message": "The CFS is not available: Moonraker is not connected or Klippy is not ready." },
+    "read_only": { "message": "The box is in read-only mode (print mapping disabled)." },
+    "box_not_ready": { "message": "The CFS driver is not ready." },
+    "printing": { "message": "Not available while the printer is {state}." },
+    "unknown_slot": { "message": "Slot {slot} does not exist." },
+    "slot_external": { "message": "Not available for the external spool ({slot})." },
+    "slot_empty": { "message": "{slot} has no spool." },
+    "slot_loaded": { "message": "{slot} is already loaded." },
+    "slot_loaded_reread": { "message": "{slot} is loaded toward the printhead: unload it to reread its RFID tag." },
+    "nothing_loaded": { "message": "No filament is loaded." },
+    "rfid_unknown": { "message": "{slot} holds an RFID tag that is not in the filament library: create a profile for it, then reread the RFID." },
+    "rfid_managed": { "message": "{slot} is managed by its RFID tag: remove the tagged spool to assign it manually." },
+    "slot_in_print": { "message": "{slot} is used by the current print: editable when it ends." },
+    "not_clearable": { "message": "{slot} cannot be reset." },
+    "invalid_color": { "message": "Colour {color} is not #RRGGBB." },
+    "invalid_text": { "message": "Invalid value for {field}." },
+    "invalid_temp": { "message": "Temperature {temp} is outside 170-350 °C." },
+    "no_recovery": { "message": "The box has no blocked operation to retry." },
+    "unknown_setting": { "message": "Unknown setting {setting}." },
+    "entry_not_found": { "message": "No loaded K2-OpenHost entry with ID {entry_id}." },
+    "entry_required": { "message": "More than one printer is configured: choose the printer (entry_id)." },
+    "no_entry": { "message": "No K2-OpenHost printer is loaded." },
+    "command_failed": { "message": "{command} failed: {error}" },
+    "library_failed": { "message": "Could not read the filament library: {error}" }
+  }
+}

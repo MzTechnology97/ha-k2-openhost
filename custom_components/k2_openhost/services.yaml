@@ -1,0 +1,129 @@
+load_slot:
+  fields:
+    entry_id: &entry_id
+      selector:
+        config_entry:
+          integration: k2_openhost
+    slot: &slot
+      required: true
+      example: 0
+      selector:
+        number:
+          min: 0
+          max: 15
+          mode: box
+    flush:
+      default: true
+      selector:
+        boolean:
+    wait: &wait
+      default: false
+      selector:
+        boolean:
+unload:
+  fields:
+    entry_id: *entry_id
+    wait: *wait
+rfid_scan:
+  fields:
+    entry_id: *entry_id
+    wait: *wait
+rfid_read_slot:
+  fields:
+    entry_id: *entry_id
+    slot: *slot
+assign_slot:
+  fields:
+    entry_id: *entry_id
+    slot:
+      required: true
+      example: 0
+      selector:
+        number:
+          min: 0
+          max: 16
+          mode: box
+    filament_id:
+      required: true
+      example: "GFL99"
+      selector:
+        text:
+    color:
+      example: "#FF0000"
+      selector:
+        text:
+set_slot:
+  fields:
+    entry_id: *entry_id
+    slot:
+      required: true
+      example: 0
+      selector:
+        number:
+          min: 0
+          max: 16
+          mode: box
+    material:
+      required: true
+      example: "PLA"
+      selector:
+        text:
+    color:
+      required: true
+      example: "#FF0000"
+      selector:
+        text:
+    target_temp:
+      example: 210
+      selector:
+        number:
+          min: 170
+          max: 350
+          unit_of_measurement: "°C"
+          mode: box
+    brand:
+      selector:
+        text:
+    name:
+      selector:
+        text:
+clear_slot:
+  fields:
+    entry_id: *entry_id
+    slot:
+      required: true
+      example: 0
+      selector:
+        number:
+          min: 0
+          max: 16
+          mode: box
+set_setting:
+  fields:
+    entry_id: *entry_id
+    setting:
+      required: true
+      selector:
+        select:
+          translation_key: setting
+          options:
+            - runout_swap_enabled
+            - unload_after_print_enabled
+            - rfid_insert_reading_enabled
+            - rfid_startup_reading_enabled
+            - clog_detection_enabled
+    enabled:
+      required: true
+      selector:
+        boolean:
+recover:
+  fields:
+    entry_id: *entry_id
+    wait: *wait
+get_library:
+  fields:
+    entry_id: *entry_id
+    refresh:
+      default: false
+      selector:
+        boolean:

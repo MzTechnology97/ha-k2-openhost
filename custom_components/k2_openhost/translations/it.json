@@ -1,0 +1,166 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "K2-OpenHost CFS",
+        "description": "Moonraker dell'host K2-OpenHost (la macchina su cui gira Kalico, non lo schermo della stampante).",
+        "data": {
+          "host": "Host",
+          "port": "Porta",
+          "api_key": "Chiave API"
+        },
+        "data_description": {
+          "host": "Indirizzo IP o nome host della macchina con Moonraker.",
+          "port": "Porta di Moonraker, 7125 di default.",
+          "api_key": "Solo se Moonraker non elenca Home Assistant in trusted_clients."
+        }
+      },
+      "reconfigure": {
+        "title": "K2-OpenHost CFS",
+        "data": {
+          "host": "Host",
+          "port": "Porta",
+          "api_key": "Chiave API"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Moonraker non raggiungibile a questo indirizzo.",
+      "invalid_auth": "Moonraker ha rifiutato la richiesta: imposta la chiave API o aggiungi Home Assistant a trusted_clients.",
+      "no_box": "Moonraker risponde, ma Klipper non ha l'oggetto box: non è un Kalico K2-OpenHost, oppure Klippy non è pronto."
+    },
+    "abort": {
+      "already_configured": "Questo Moonraker è già configurato.",
+      "reconfigure_successful": "Connessione aggiornata."
+    }
+  },
+  "selector": {
+    "setting": {
+      "options": {
+        "runout_swap_enabled": "Cambio bobina a fine filamento",
+        "unload_after_print_enabled": "Scarica a fine stampa",
+        "rfid_insert_reading_enabled": "Leggi RFID all'inserimento",
+        "rfid_startup_reading_enabled": "Leggi RFID all'avvio",
+        "clog_detection_enabled": "Rilevamento intasamento"
+      }
+    }
+  },
+  "services": {
+    "load_slot": {
+      "name": "Carica slot",
+      "description": "Carica il filamento di uno slot del CFS (BOX_SELECT_SLOT). Rifiutato durante la stampa o la pausa, per uno slot vuoto e per lo slot già caricato.",
+      "fields": {
+        "entry_id": { "name": "Stampante", "description": "Voce K2-OpenHost; facoltativa con una sola stampante." },
+        "slot": { "name": "Slot", "description": "Indice globale dello slot: 0-3 = CFS 1, 4-7 = CFS 2, ..." },
+        "flush": { "name": "Spurgo", "description": "Spurga il nuovo filamento dopo il caricamento." },
+        "wait": { "name": "Attendi", "description": "Attendi la fine del comando (può durare minuti) invece di tornare appena è inviato." }
+      }
+    },
+    "unload": {
+      "name": "Scarica",
+      "description": "Taglia e scarica il filamento attivo (BOX_UNLOAD). Rifiutato durante la stampa o la pausa e quando non c'è filamento caricato.",
+      "fields": {
+        "entry_id": { "name": "Stampante", "description": "Voce K2-OpenHost; facoltativa con una sola stampante." },
+        "wait": { "name": "Attendi", "description": "Attendi la fine del comando invece di tornare appena è inviato." }
+      }
+    },
+    "rfid_scan": {
+      "name": "Scansione RFID",
+      "description": "Legge i tag RFID di tutti gli slot occupati (BOX_RFID_SCAN). Rifiutato durante la stampa o la pausa.",
+      "fields": {
+        "entry_id": { "name": "Stampante", "description": "Voce K2-OpenHost; facoltativa con una sola stampante." },
+        "wait": { "name": "Attendi", "description": "Attendi la fine della scansione invece di tornare appena è inviata." }
+      }
+    },
+    "rfid_read_slot": {
+      "name": "Rileggi RFID dello slot",
+      "description": "Rilegge il tag RFID di uno slot (_BOX_RFID_READ_SLOT). Rifiutato durante la stampa, per gli slot vuoti e per lo slot caricato verso la testina.",
+      "fields": {
+        "entry_id": { "name": "Stampante", "description": "Voce K2-OpenHost; facoltativa con una sola stampante." },
+        "slot": { "name": "Slot", "description": "Indice globale di uno slot del CFS." }
+      }
+    },
+    "assign_slot": {
+      "name": "Assegna filamento della libreria",
+      "description": "Assegna a uno slot un profilo della libreria filamenti (_BOX_SLOT_ASSIGN). Rifiutato per gli slot gestiti da RFID e, durante la stampa, per gli slot che la stampa usa.",
+      "fields": {
+        "entry_id": { "name": "Stampante", "description": "Voce K2-OpenHost; facoltativa con una sola stampante." },
+        "slot": { "name": "Slot", "description": "Indice globale dello slot; la bobina esterna è l'indice dopo l'ultimo slot del CFS." },
+        "filament_id": { "name": "ID filamento", "description": "ID del profilo nella libreria filamenti." },
+        "color": { "name": "Colore", "description": "Colore di questa bobina come #RRGGBB; vuoto = colore del profilo." }
+      }
+    },
+    "set_slot": {
+      "name": "Imposta filamento dello slot",
+      "description": "Salva un profilo manuale su uno slot (_BOX_SLOT_SET). Stessi blocchi dell'assegnazione dalla libreria.",
+      "fields": {
+        "entry_id": { "name": "Stampante", "description": "Voce K2-OpenHost; facoltativa con una sola stampante." },
+        "slot": { "name": "Slot", "description": "Indice globale dello slot; la bobina esterna è l'indice dopo l'ultimo slot del CFS." },
+        "material": { "name": "Materiale", "description": "Tipo di materiale, per esempio PLA." },
+        "color": { "name": "Colore", "description": "Colore come #RRGGBB." },
+        "target_temp": { "name": "Temperatura di stampa", "description": "Temperatura dell'ugello (170-350 °C); vuoto = quella del materiale." },
+        "brand": { "name": "Marca", "description": "Marca del filamento." },
+        "name": { "name": "Nome", "description": "Nome completo del filamento." }
+      }
+    },
+    "clear_slot": {
+      "name": "Azzera slot",
+      "description": "Cancella il profilo filamento di uno slot (_BOX_SLOT_CLEAR). Rifiutato per gli slot gestiti da RFID e, durante la stampa, per gli slot che la stampa usa.",
+      "fields": {
+        "entry_id": { "name": "Stampante", "description": "Voce K2-OpenHost; facoltativa con una sola stampante." },
+        "slot": { "name": "Slot", "description": "Indice globale dello slot; la bobina esterna è l'indice dopo l'ultimo slot del CFS." }
+      }
+    },
+    "set_setting": {
+      "name": "Imposta opzione CFS",
+      "description": "Attiva o disattiva una delle opzioni del CFS (_BOX_SET_*).",
+      "fields": {
+        "entry_id": { "name": "Stampante", "description": "Voce K2-OpenHost; facoltativa con una sola stampante." },
+        "setting": { "name": "Opzione", "description": "Opzione da cambiare." },
+        "enabled": { "name": "Attiva", "description": "Nuovo valore." }
+      }
+    },
+    "recover": {
+      "name": "Riprova il ripristino",
+      "description": "Esegue il comando di ripristino che il box propone dopo un caricamento o scaricamento bloccato (box.recovery.retry_command).",
+      "fields": {
+        "entry_id": { "name": "Stampante", "description": "Voce K2-OpenHost; facoltativa con una sola stampante." },
+        "wait": { "name": "Attendi", "description": "Attendi la fine del comando invece di tornare appena è inviato." }
+      }
+    },
+    "get_library": {
+      "name": "Leggi libreria filamenti",
+      "description": "Restituisce la libreria filamenti del box (box.filaments) come dati di risposta.",
+      "fields": {
+        "entry_id": { "name": "Stampante", "description": "Voce K2-OpenHost; facoltativa con una sola stampante." },
+        "refresh": { "name": "Aggiorna", "description": "Rileggila dalla stampante invece di usare la copia tenuta per un minuto." }
+      }
+    }
+  },
+  "exceptions": {
+    "not_connected": { "message": "CFS non disponibile: Moonraker non è connesso o Klippy non è pronto." },
+    "read_only": { "message": "Il box è in sola lettura (mappatura di stampa disattivata)." },
+    "box_not_ready": { "message": "Il driver del CFS non è pronto." },
+    "printing": { "message": "Non disponibile mentre la stampante è in stato {state}." },
+    "unknown_slot": { "message": "Lo slot {slot} non esiste." },
+    "slot_external": { "message": "Non disponibile per la bobina esterna ({slot})." },
+    "slot_empty": { "message": "{slot} non ha una bobina." },
+    "slot_loaded": { "message": "{slot} è già caricato." },
+    "slot_loaded_reread": { "message": "{slot} è caricato verso la testina: scaricalo per rileggere il tag RFID." },
+    "nothing_loaded": { "message": "Nessun filamento caricato." },
+    "rfid_unknown": { "message": "{slot} ha un tag RFID che non è nella libreria filamenti: crea un profilo, poi rileggi l'RFID." },
+    "rfid_managed": { "message": "{slot} è gestito dal suo tag RFID: togli la bobina con il tag per assegnarlo a mano." },
+    "slot_in_print": { "message": "{slot} è usato dalla stampa in corso: modificabile quando finisce." },
+    "not_clearable": { "message": "{slot} non può essere azzerato." },
+    "invalid_color": { "message": "Il colore {color} non è #RRGGBB." },
+    "invalid_text": { "message": "Valore non valido per {field}." },
+    "invalid_temp": { "message": "La temperatura {temp} è fuori da 170-350 °C." },
+    "no_recovery": { "message": "Il box non ha un'operazione bloccata da riprovare." },
+    "unknown_setting": { "message": "Opzione sconosciuta {setting}." },
+    "entry_not_found": { "message": "Nessuna voce K2-OpenHost caricata con ID {entry_id}." },
+    "entry_required": { "message": "È configurata più di una stampante: scegli la stampante (entry_id)." },
+    "no_entry": { "message": "Nessuna stampante K2-OpenHost caricata." },
+    "command_failed": { "message": "{command} non riuscito: {error}" },
+    "library_failed": { "message": "Impossibile leggere la libreria filamenti: {error}" }
+  }
+}
