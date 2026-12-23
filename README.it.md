@@ -24,6 +24,9 @@ Sostituisce il package `homeassistant/k2_cfs.yaml` di K2-OpenHost:
 | Attributo di 43 kB in `sensor.k2_cfs_library`, da escludere dal recorder | Libreria letta quando serve (comando websocket / azione con risposta) |
 | G-code tramite `moonraker.send_gcode` | Azioni `k2_openhost.*` con i blocchi di Mainsail |
 
+> [!WARNING]
+> **Solo per utenti esperti, a proprio rischio.** Le sue azioni caricano e scaricano il filamento, quindi scaldano l'ugello e muovono la stampante: non usarle senza nessuno vicino. K2-OpenHost invalida la garanzia del produttore e può danneggiare la stampante in modo irreparabile o, in caso di malfunzionamento, causare un incendio. Gli autori non sono responsabili di danni a cose o a persone. Leggi prima l'[esclusione di responsabilità e i limiti hardware](https://github.com/MzTechnology97/K2-OpenHost/blob/main/docs/it/DISCLAIMER.md).
+
 ## Requisiti
 
 - Kalico K2-OpenHost con l'API del box (`printer.objects.box` deve avere `api_version`).
@@ -114,7 +117,7 @@ type: custom:k2-openhost-cfs-card
 entry_id: 01J...          # solo con più di una stampante
 title: CFS
 confirm: true             # chiede conferma prima di carico, scarico e scansione RFID
-mainsail_url: http://10.10.1.97
+mainsail_url: http://192.168.1.50
 ```
 
 Cosa mostra la card, dall'alto in basso:
